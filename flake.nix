@@ -10,34 +10,26 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
-
-        configJsonText = ''
-          {
-            "mcpServers": {
-              "claude-code": {
-                "command": "claude",
-                "args": [
-                  "mcp",
-                  "serve"
-                ]
-              }
-            }
-          }
-        '';
-
-        config_json = pkgs.writeText "config.json" configJsonText;
       in
       {
-        packages = {
-          run = pkgs.writeShellApplication {
-            name = "run_flake";
-            runtimeInputs = [ pkgs.uv pkgs.python313 ];
-            text = ''
-              uv tool run mcpo --port 8981 --config ${config_json}
-            '';
-          };
+        devShells.default = pkgs.mkShell {
+          venvDir = "./.venv";
 
-          config_json = config_json;
+          packages = with pkgs; [
+            python312Packages.python
+            python312Packages.venvShellHook
+          ];
+
+          postVenvCreation = ''
+            unset SOURCE_DATE_EPOCH
+            pip install --upgrade pip
+            pip install -r requirements.txt
+          '';
+
+          postShellHook = ''
+            unset SOURCE_DATE_EPOCH
+            export LD_LIBRARY_PATH=${pkgs.zlib}/lib:${pkgs.stdenv.cc.cc.lib}/lib:$LD_LIBRARY_PATH
+          '';
         };
       }
     );
